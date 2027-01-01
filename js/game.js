@@ -1999,7 +1999,8 @@
         true;
     }
 
-    function update(delta, elapsed) {
+    function update(delta, elapsed, reducedMotion = false) {
+      const motionScale = reducedMotion ? 0.18 : 1;
       const leftClosedY =
         state.leftDoor ? 0 : 5.4;
 
@@ -2060,9 +2061,9 @@
         (
           1 +
           Math.sin(elapsed * 8.1) *
-            0.012 +
+            0.012 * motionScale +
           Math.sin(elapsed * 27.4) *
-            0.009
+            0.009 * motionScale
         );
 
       officeLight.intensity +=
@@ -2076,15 +2077,15 @@
         ) *
         Math.min(1, delta * 2.4);
 
-      blades.rotation.z -= delta * 8;
+      blades.rotation.z -= delta * 8 * motionScale;
 
       dust.rotation.y =
         Math.sin(elapsed * 0.08) *
-        0.035;
+        0.035 * motionScale;
 
       dust.position.y =
         Math.sin(elapsed * 0.19) *
-        0.025;
+        0.025 * motionScale;
 
       const leftThreat =
         enemies.find(
@@ -2145,18 +2146,18 @@
       camera.position.y =
         2.72 +
         Math.sin(elapsed * 0.55) *
-          0.008;
+          0.008 * motionScale;
 
       camera.position.z =
         7.35 +
         Math.sin(elapsed * 0.31) *
-          0.012;
+          0.012 * motionScale;
 
       camera.lookAt(
         state.pan * 3.65,
         2.25 +
           Math.sin(elapsed * 0.4) *
-            0.006,
+            0.006 * motionScale,
         -2.7
       );
     }
@@ -3501,7 +3502,8 @@
 
     office.update(
       delta,
-      elapsed
+      elapsed,
+      state.reducedMotion
     );
 
     cameraSystem.update(
@@ -3529,7 +3531,8 @@
         color: enemy.color,
         insideOffice:
           enemy.insideOffice
-      }))
+      })),
+      state.reducedMotion
     );
 
     if (
