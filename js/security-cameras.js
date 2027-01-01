@@ -573,105 +573,246 @@
       };
     }
 
-    function createStickFigure(color) {
+    function createMascot(id, color) {
       const group = new THREE.Group();
-
-      const mat = new THREE.MeshStandardMaterial({
-        color,
-        roughness: .45,
-        metalness: .05
+      const primary = new THREE.MeshStandardMaterial({
+        color: color || 0x75d889,
+        roughness: .52,
+        metalness: .12
       });
-
+      const secondary = new THREE.MeshStandardMaterial({
+        color: 0x18211c,
+        roughness: .68,
+        metalness: .18
+      });
       const joint = new THREE.MeshStandardMaterial({
-        color: 0x0a0d0b,
-        roughness: .8
+        color: 0x090d0b,
+        roughness: .82,
+        metalness: .12
+      });
+      const ivory = new THREE.MeshStandardMaterial({
+        color: 0xe2d9c1,
+        roughness: .42
+      });
+      const eyeGlow = new THREE.MeshStandardMaterial({
+        color: 0xffefb5,
+        emissive: 0xffb84f,
+        emissiveIntensity: 1.7,
+        roughness: .22
+      });
+      const darkEye = new THREE.MeshStandardMaterial({
+        color: 0x070909,
+        roughness: .2,
+        metalness: .2
+      });
+      const gold = new THREE.MeshStandardMaterial({
+        color: 0xc7a34f,
+        metalness: .84,
+        roughness: .23
+      });
+      const accentColor = {
+        regular: 0x8cff9b,
+        girl: 0xff78b8,
+        rapper: 0xf4a04e,
+        farmer: 0xe5c45f,
+        banana: 0xd9c3ff
+      }[id] || color || 0x75d889;
+      const accent = new THREE.MeshStandardMaterial({
+        color: accentColor,
+        roughness: .44,
+        metalness: .16
       });
 
-      sphere(0, 2.52, 0, .35, mat, group);
+      function ellipsoid(x, y, z, sx, sy, sz, mat, parent = group) {
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(1, 24, 18),
+          mat
+        );
+        mesh.position.set(x, y, z);
+        mesh.scale.set(sx, sy, sz);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      }
 
-      const body = cylinder(
-        0,
-        1.65,
-        0,
-        .13,
-        1.42,
-        mat,
-        0,
-        0,
-        group,
-        12
-      );
+      function detailBox(x, y, z, w, h, d, mat, parent = group, rz = 0) {
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          mat
+        );
+        mesh.position.set(x, y, z);
+        mesh.rotation.z = rz;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      }
 
-      const leftArm = cylinder(
-        -.36,
-        1.68,
-        0,
-        .075,
-        1.08,
-        mat,
-        0,
-        -.48,
-        group,
-        10
-      );
+      function detailCylinder(x, y, z, radius, depth, mat, parent = group, rx = 0) {
+        const mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius, radius, depth, 20),
+          mat
+        );
+        mesh.position.set(x, y, z);
+        mesh.rotation.x = rx;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      }
 
-      const rightArm = cylinder(
-        .36,
-        1.68,
-        0,
-        .075,
-        1.08,
-        mat,
-        0,
-        .48,
-        group,
-        10
-      );
+      // A proper torso, collar, chest plate and waist instead of a bare stick body.
+      ellipsoid(0, 1.42, 0, .58, .73, .39, primary);
+      ellipsoid(0, 1.5, -.305, .43, .49, .115, secondary);
+      detailBox(0, 2.035, -.29, .68, .14, .16, accent);
+      detailBox(0, .88, -.015, .68, .19, .43, secondary);
+      detailBox(-.31, 1.48, -.39, .075, .5, .055, gold);
+      detailBox(.31, 1.48, -.39, .075, .5, .055, gold);
+      for (let button = 0; button < 3; button++) {
+        ellipsoid(0, 1.67 - button * .18, -.435, .045, .045, .025, gold);
+      }
 
-      const leftLeg = cylinder(
-        -.2,
-        .58,
-        0,
-        .09,
-        1.22,
-        mat,
-        0,
-        -.19,
-        group,
-        10
-      );
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-.59, 1.88, 0);
+      group.add(leftArm);
+      ellipsoid(0, -.31, 0, .235, .43, .235, primary, leftArm);
+      ellipsoid(0, -.73, -.015, .19, .34, .19, joint, leftArm);
+      ellipsoid(0, -1.015, -.065, .225, .19, .22, secondary, leftArm);
+      ellipsoid(-.13, -1.09, -.13, .085, .11, .1, gold, leftArm);
 
-      const rightLeg = cylinder(
-        .2,
-        .58,
-        0,
-        .09,
-        1.22,
-        mat,
-        0,
-        .19,
-        group,
-        10
-      );
+      const rightArm = new THREE.Group();
+      rightArm.position.set(.59, 1.88, 0);
+      group.add(rightArm);
+      ellipsoid(0, -.31, 0, .235, .43, .235, primary, rightArm);
+      ellipsoid(0, -.73, -.015, .19, .34, .19, joint, rightArm);
+      ellipsoid(0, -1.015, -.065, .225, .19, .22, secondary, rightArm);
+      ellipsoid(.13, -1.09, -.13, .085, .11, .1, gold, rightArm);
 
-      sphere(0, 2.52, -.3, .07, joint, group);
+      const leftLeg = new THREE.Group();
+      leftLeg.position.set(-.27, .91, 0);
+      group.add(leftLeg);
+      ellipsoid(0, -.34, 0, .235, .43, .25, secondary, leftLeg);
+      ellipsoid(0, -.73, -.08, .24, .19, .39, joint, leftLeg);
+      detailBox(0, -.77, -.31, .31, .075, .08, gold, leftLeg);
+
+      const rightLeg = new THREE.Group();
+      rightLeg.position.set(.27, .91, 0);
+      group.add(rightLeg);
+      ellipsoid(0, -.34, 0, .235, .43, .25, secondary, rightLeg);
+      ellipsoid(0, -.73, -.08, .24, .19, .39, joint, rightLeg);
+      detailBox(0, -.77, -.31, .31, .075, .08, gold, rightLeg);
+
+      const head = new THREE.Group();
+      head.position.set(0, 2.53, -.015);
+      group.add(head);
+
+      const headWidth = id === "rapper" ? .62 : id === "banana" ? .47 : .55;
+      const headHeight = id === "farmer" ? .54 : id === "banana" ? .69 : .56;
+      ellipsoid(0, 0, 0, headWidth, headHeight, .45, primary, head);
+      ellipsoid(0, -.22, -.365, .43, .22, .12, secondary, head);
+
+      // Recessed eyes, eyelids and a proper mouth make the face readable at a distance.
+      for (const side of [-1, 1]) {
+        ellipsoid(side * .205, .105, -.414, .125, .145, .075, darkEye, head);
+        ellipsoid(side * .205, .105, -.472, .052, .071, .026, eyeGlow, head);
+        ellipsoid(side * .205, .105, -.492, .019, .03, .012, darkEye, head);
+        ellipsoid(side * .205, .29, -.405, .15, .045, .055, secondary, head);
+        ellipsoid(side * .49, -.04, -.02, .09, .11, .1, gold, head);
+      }
+
+      detailBox(0, -.22, -.49, .48, .16, .075, joint, head);
+      for (let tooth = 0; tooth < 5; tooth++) {
+        detailBox(-.18 + tooth * .09, -.22, -.535, .055, .075, .035, ivory, head);
+      }
+      ellipsoid(0, -.025, -.51, .095, .07, .07, secondary, head);
+
+      // Every mascot gets a different silhouette and signature accessory.
+      if (id === "regular") {
+        ellipsoid(-.43, .43, 0, .19, .28, .18, primary, head);
+        ellipsoid(.43, .43, 0, .19, .28, .18, primary, head);
+        ellipsoid(-.43, .43, -.11, .08, .13, .045, secondary, head);
+        ellipsoid(.43, .43, -.11, .08, .13, .045, secondary, head);
+        detailBox(0, 1.53, -.43, .22, .48, .055, accent);
+        detailBox(0, 1.36, -.47, .09, .08, .035, gold);
+      } else if (id === "girl") {
+        ellipsoid(-.28, .76, 0, .14, .47, .13, primary, head);
+        ellipsoid(.28, .76, 0, .14, .47, .13, primary, head);
+        ellipsoid(-.28, 1.04, -.015, .13, .16, .12, accent, head);
+        ellipsoid(.28, 1.04, -.015, .13, .16, .12, accent, head);
+        ellipsoid(-.22, -.06, -.49, .035, .085, .025, ivory, head);
+        ellipsoid(.22, -.06, -.49, .035, .085, .025, ivory, head);
+        ellipsoid(-.19, .53, -.12, .22, .17, .1, accent, head);
+        ellipsoid(.19, .53, -.12, .22, .17, .1, accent, head);
+        ellipsoid(0, .53, -.2, .12, .12, .09, gold, head);
+        detailBox(0, 1.54, -.43, .36, .12, .07, accent);
+      } else if (id === "rapper") {
+        ellipsoid(0, .54, .015, .53, .2, .47, secondary, head);
+        detailBox(0, .57, -.43, .93, .12, .5, accent, head);
+        detailBox(0, .28, -.49, .92, .095, .045, darkEye, head);
+        detailBox(-.21, .12, -.49, .23, .19, .055, joint, head);
+        detailBox(.21, .12, -.49, .23, .19, .055, joint, head);
+        const chain = new THREE.Mesh(
+          new THREE.TorusGeometry(.42, .035, 8, 36, Math.PI),
+          gold
+        );
+        chain.position.set(0, 1.17, -.24);
+        chain.rotation.x = Math.PI;
+        group.add(chain);
+        ellipsoid(0, 1.06, -.41, .14, .16, .08, gold);
+        detailBox(0, 1.72, -.39, .28, .12, .055, accent);
+      } else if (id === "farmer") {
+        detailCylinder(0, .59, 0, .69, .105, accent, head);
+        detailCylinder(0, .84, 0, .38, .43, secondary, head);
+        detailCylinder(0, 1.08, 0, .41, .08, gold, head);
+        detailBox(-.28, .02, -.48, .13, .07, .05, ivory, head);
+        detailBox(.28, .02, -.48, .13, .07, .05, ivory, head);
+        detailBox(0, 1.51, -.41, .56, .12, .075, accent);
+        detailBox(-.34, 1.34, -.4, .09, .47, .07, gold);
+        detailBox(.34, 1.34, -.4, .09, .47, .07, gold);
+        ellipsoid(0, 1.46, -.51, .19, .14, .07, accent);
+      } else if (id === "banana") {
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-.22, -.78, .05),
+          new THREE.Vector3(-.38, -.22, .02),
+          new THREE.Vector3(-.12, .36, 0),
+          new THREE.Vector3(.28, .82, .02),
+          new THREE.Vector3(.42, 1.16, .02)
+        ]);
+        const peel = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 24, .28, 12, false),
+          accent
+        );
+        peel.position.set(0, .18, .33);
+        peel.castShadow = true;
+        group.add(peel);
+        ellipsoid(0, 2.98, 0, .13, .18, .13, secondary);
+        ellipsoid(-.31, 1.36, -.34, .12, .5, .09, secondary);
+        ellipsoid(.31, 1.36, -.34, .12, .5, .09, secondary);
+        detailBox(0, 1.55, -.43, .58, .13, .07, secondary);
+      }
+
+      // Small bolts and panel seams sell the mechanical construction.
+      for (const side of [-1, 1]) {
+        ellipsoid(side * .48, 1.9, -.13, .075, .075, .075, gold);
+        detailBox(side * .38, 1.36, -.425, .055, .3, .035, accent);
+      }
 
       group.userData.parts = {
-        body,
+        body: group,
+        head,
         leftArm,
         rightArm,
         leftLeg,
         rightLeg
       };
-
       group.userData.start = new THREE.Vector3();
       group.userData.goal = new THREE.Vector3();
       group.userData.moveProgress = 1;
       group.userData.room = "";
+      group.userData.character = id;
       group.visible = false;
-
       scene.add(group);
-
       return group;
     }
 
@@ -816,7 +957,7 @@
         let figure = figures.get(enemy.id);
 
         if (!figure) {
-          figure = createStickFigure(enemy.color || 0x83ff9c);
+          figure = createMascot(enemy.id, enemy.color || 0x83ff9c);
           figures.set(enemy.id, figure);
         }
 
@@ -906,10 +1047,12 @@
 
         const parts = figure.userData.parts;
 
-        parts.leftArm.rotation.z = -.48 + swing;
-        parts.rightArm.rotation.z = .48 - swing;
-        parts.leftLeg.rotation.z = -.19 - swing * .7;
-        parts.rightLeg.rotation.z = .19 + swing * .7;
+        parts.leftArm.rotation.z = -.12 + swing * .72;
+        parts.rightArm.rotation.z = .12 - swing * .72;
+        parts.leftLeg.rotation.z = -.08 - swing * .58;
+        parts.rightLeg.rotation.z = .08 + swing * .58;
+        parts.head.rotation.z = Math.sin(elapsed * 1.8 + figure.id) * (walking ? .035 : .055);
+        parts.body.rotation.z = Math.sin(elapsed * 2.1 + figure.id) * (walking ? .018 : .009);
 
         if (walking) {
           const directionX =
