@@ -2280,7 +2280,7 @@
 
     source.connect(gain);
     gain.connect(
-      audioContext.destination
+      audioMaster || audioContext.destination
     );
 
     source.start();
@@ -3494,6 +3494,9 @@
   }
 
   function render(delta, now) {
+    // Keep animated enemy transitions frozen while the shift is paused.
+    if (state.screen === "paused") return;
+
     const elapsed = now / 1000;
 
     office.update(
