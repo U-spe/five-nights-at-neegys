@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  /** @typedef {"title"|"intro"|"playing"|"won"|"lost"} ScreenName */
+  /** @typedef {"title"|"intro"|"playing"|"paused"|"won"|"lost"} ScreenName */
   /** @typedef {"left"|"right"} DoorSide */
   /** @typedef {"wanderer"|"lurker"|"stalker"|"runner"|"corruptor"} EnemyBehavior */
   /** @typedef {{id:string,name:string,color:number,behavior:EnemyBehavior,start:string,route:string[],side:DoorSide,interval:number,backtrack:number,grace:number,ai:number[]}} EnemyConfig */
@@ -24,6 +24,13 @@
   const cameraNoise = document.querySelector("#cameraNoise");
   const flash = document.querySelector("#flash");
   const message = document.querySelector("#message");
+  const pauseScreen = document.querySelector("#pauseScreen");
+  const settingsScreen = document.querySelector("#settingsScreen");
+  const pauseButton = /** @type {HTMLButtonElement} */ (document.querySelector("#pauseButton"));
+  const settingsVolume = /** @type {HTMLInputElement} */ (document.querySelector("#settingsVolume"));
+  const settingsVolumeValue = document.querySelector("#settingsVolumeValue");
+  const crtToggle = /** @type {HTMLInputElement} */ (document.querySelector("#crtToggle"));
+  const reducedMotionToggle = /** @type {HTMLInputElement} */ (document.querySelector("#reducedMotionToggle"));
 
   const monitorButton = /** @type {HTMLButtonElement} */ (
     document.querySelector("#monitorButton")
@@ -257,13 +264,21 @@
     rightLight: false,
     pan: 0,
     panTarget: 0,
-    messageUntil: 0
+    messageUntil: 0,
+    pauseStartedAt: 0,
+    audioVolume: (() => {
+      const saved = localStorage.getItem("neegysAudioVolume");
+      return saved === null ? 0.65 : THREE.MathUtils.clamp(Number(saved), 0, 1);
+    })(),
+    crtEnabled: localStorage.getItem("neegysCRT") !== "false",
+    reducedMotion: localStorage.getItem("neegysReducedMotion") === "true"
   };
 
   /** @type {RuntimeEnemy[]} */
   let enemies = [];
   let lastFrame = performance.now();
   let audioContext = null;
+  let audioMaster = null;
 
   function material(color, options = {}) {
     return new THREE.MeshStandardMaterial({
@@ -495,6 +510,11 @@
         transparent: true,
         opacity: 0.78,
         roughness: 0.22
+      }),
+
+      blue: material(0x32485c, {
+        roughness: 0.58,
+        metalness: 0.34
       }),
 
       yellow: material(0xe1b84a, {
@@ -2162,6 +2182,9 @@
       if (AudioContextClass) {
         audioContext =
           new AudioContextClass();
+        audioMaster = audioContext.createGain();
+        audioMaster.gain.value = state.audioVolume;
+        audioMaster.connect(audioContext.destination);
       }
     }
 
@@ -2205,7 +2228,7 @@
 
     oscillator.connect(gain);
     gain.connect(
-      audioContext.destination
+      audioMaster || audioContext.destination
     );
 
     oscillator.start();
@@ -2308,6 +2331,102 @@
       seconds * 1000;
   }
 
+
+  function setAudioVolume(value) {
+    state.audioVolume = THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
+    if (audioMaster && audioContext) {
+      audioMaster.gain.setTargetAtTime(
+        state.audioVolume,
+        audioContext.currentTime,
+        0.035
+      );
+    }
+    settingsVolume.value = String(state.audioVolume);
+    settingsVolumeValue.textContent = Math.round(state.audioVolume * 100) + "%";
+    localStorage.setItem("neegysAudioVolume", String(state.audioVolume));
+  }
+
+  function applyDisplaySettings() {
+    gameShell.classList.toggle("crt-disabled", !state.crtEnabled);
+    gameShell.classList.toggle("reduced-motion", state.reducedMotion);
+    crtToggle.checked = state.crtEnabled;
+    reducedMotionToggle.checked = state.reducedMotion;
+    localStorage.setItem("neegysCRT", String(state.crtEnabled));
+    localStorage.setItem("neegysReducedMotion", String(state.reducedMotion));
+  }
+
+  function openSettings() {
+    titleScreen.classList.add("hidden");
+    pauseScreen.classList.add("hidden");
+    settingsScreen.classList.remove("hidden");
+    settingsVolume.value = String(state.audioVolume);
+    settingsVolumeValue.textContent = Math.round(state.audioVolume * 100) + "%";
+    applyDisplaySettings();
+  }
+
+  function closeSettings() {
+    settingsScreen.classList.add("hidden");
+    if (state.screen === "paused") {
+      pauseScreen.classList.remove("hidden");
+    } else {
+      titleScreen.classList.remove("hidden");
+    }
+  }
+
+  function pauseGame() {
+    if (state.screen !== "playing") return;
+    state.screen = "paused";
+    state.pauseStartedAt = performance.now();
+    setLight("left", false);
+    setLight("right", false);
+    pauseScreen.classList.remove("hidden");
+  }
+
+  function resumeGame() {
+    if (state.screen !== "paused") return;
+    const pausedFor = Math.max(0, performance.now() - state.pauseStartedAt);
+    state.startedAt += pausedFor;
+
+    for (const enemy of enemies) {
+      enemy.nextMove += pausedFor;
+      if (enemy.moveStartedAt) enemy.moveStartedAt += pausedFor;
+      if (enemy.breachAt) enemy.breachAt += pausedFor;
+      if (enemy.attackAt) enemy.attackAt += pausedFor;
+    }
+
+    if (state.blackoutEndsAt) state.blackoutEndsAt += pausedFor;
+    if (state.messageUntil) state.messageUntil += pausedFor;
+
+    state.pauseStartedAt = 0;
+    state.screen = "playing";
+    pauseScreen.classList.add("hidden");
+    updateUI();
+  }
+
+  function returnToTitle() {
+    state.screen = "title";
+    state.leftDoor = false;
+    state.rightDoor = false;
+    state.leftLight = false;
+    state.rightLight = false;
+    state.powerOut = false;
+    state.monitorUp = false;
+    state.pauseStartedAt = 0;
+
+    setMonitor(false, true);
+    updateControlButtons();
+
+    pauseScreen.classList.add("hidden");
+    settingsScreen.classList.add("hidden");
+    nightIntro.classList.add("hidden");
+    resultScreen.classList.add("hidden");
+    hud.classList.add("hidden");
+    officeControls.classList.add("hidden");
+    monitorButton.classList.add("hidden");
+    message.classList.add("hidden");
+    titleScreen.classList.remove("hidden");
+  }
+
   function startEnemyTransition(
     enemy,
     nextCamera,
@@ -2333,6 +2452,13 @@
     ) {
       switchStatic();
     }
+
+    tone(
+      enemy.behavior === "runner" ? 112 : 78,
+      0.075,
+      0.014,
+      "triangle"
+    );
   }
 
   function retreatFromDoor(
@@ -2652,6 +2778,8 @@
     resultScreen.classList.add(
       "hidden"
     );
+    pauseScreen.classList.add("hidden");
+    settingsScreen.classList.add("hidden");
 
     nightIntro.classList.remove(
       "hidden"
@@ -2715,6 +2843,10 @@
 
     if (state.menuIndex === 2) {
       startNight(7);
+    }
+
+    if (state.menuIndex === 3) {
+      openSettings();
     }
   }
 
@@ -3109,12 +3241,17 @@
       }
     );
 
-    [...cameraMap.children].forEach(
-      button =>
-        button.classList.remove(
-          "enemy"
-        )
+    cameraMap.querySelectorAll(".camera-map-button").forEach(
+      button => button.classList.remove("enemy")
     );
+
+    for (const enemy of enemies) {
+      if (enemy.insideOffice) continue;
+      const button = cameraMap.querySelector(
+        '[data-camera="' + enemy.camera + '"]'
+      );
+      button?.classList.add("enemy");
+    }
   }
 
   function drainPower(delta) {
@@ -3602,6 +3739,32 @@
   continueNight.textContent =
     `NIGHT ${state.unlockedNight}`;
 
+  pauseButton.addEventListener("click", pauseGame);
+  document.querySelector("#resumeButton").addEventListener("click", resumeGame);
+  document.querySelector("#pauseRestartButton").addEventListener("click", () => startNight(state.night));
+  document.querySelector("#pauseSettingsButton").addEventListener("click", openSettings);
+  document.querySelector("#returnTitleButton").addEventListener("click", returnToTitle);
+  document.querySelector("#resultMenuButton").addEventListener("click", returnToTitle);
+  document.querySelector("#settingsBackButton").addEventListener("click", closeSettings);
+
+  settingsVolume.addEventListener("input", () => {
+    enableAudio();
+    setAudioVolume(settingsVolume.value);
+  });
+
+  crtToggle.addEventListener("change", () => {
+    state.crtEnabled = crtToggle.checked;
+    applyDisplaySettings();
+  });
+
+  reducedMotionToggle.addEventListener("change", () => {
+    state.reducedMotion = reducedMotionToggle.checked;
+    applyDisplaySettings();
+  });
+
+  applyDisplaySettings();
+  setAudioVolume(state.audioVolume);
+
   titleMenuButtons.forEach(
     (button, index) => {
       button.addEventListener(
@@ -3722,6 +3885,22 @@
   window.addEventListener(
     "keydown",
     event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (!settingsScreen.classList.contains("hidden")) {
+          closeSettings();
+          return;
+        }
+        if (state.screen === "paused") {
+          resumeGame();
+          return;
+        }
+        if (state.screen === "playing") {
+          pauseGame();
+          return;
+        }
+      }
+
       if (
         event.key.toLowerCase() ===
         "f"
