@@ -857,88 +857,72 @@
 
     function officeStickFigure(color) {
       const group = new THREE.Group();
-
       const figureMat = material(color, {
-        roughness: 0.45
+        roughness: 0.48,
+        metalness: 0.12
+      });
+      const darkMat = material(0x080b09, {
+        roughness: 0.24,
+        metalness: 0.12
+      });
+      const eyeMat = material(0xffe9ad, {
+        emissive: 0xffa52c,
+        emissiveIntensity: 1.8,
+        roughness: 0.2
+      });
+      const trimMat = material(0xb99a56, {
+        metalness: 0.76,
+        roughness: 0.26
       });
 
-      sphere(
-        0,
-        2.55,
-        0,
-        0.38,
-        figureMat,
-        group
-      );
+      function oval(x, y, z, sx, sy, sz, mat) {
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(1, 20, 14),
+          mat
+        );
+        mesh.position.set(x, y, z);
+        mesh.scale.set(sx, sy, sz);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+        return mesh;
+      }
 
-      cylinder(
-        0,
-        1.64,
-        0,
-        0.14,
-        1.48,
-        figureMat,
-        0,
-        0,
-        group,
-        12
-      );
+      // Chunky shoulders and torso make the lit silhouette read as a mascot.
+      oval(0, 1.48, 0, .63, .72, .4, figureMat);
+      oval(0, 1.73, -.315, .43, .4, .12, darkMat);
+      oval(0, 2.56, -.015, .53, .55, .43, figureMat);
+      oval(-.42, 2.92, -.015, .18, .27, .17, figureMat);
+      oval(.42, 2.92, -.015, .18, .27, .17, figureMat);
+      oval(0, 2.32, -.38, .34, .19, .14, figureMat);
+      oval(0, 2.22, -.49, .25, .075, .055, darkMat);
 
-      cylinder(
-        -0.38,
-        1.7,
-        0,
-        0.08,
-        1.15,
-        figureMat,
-        0,
-        -0.5,
-        group,
-        10
-      );
+      for (const side of [-1, 1]) {
+        oval(side * .2, 2.64, -.405, .115, .14, .055, darkMat);
+        oval(side * .2, 2.64, -.455, .045, .065, .025, eyeMat);
+        oval(side * .2, 2.64, -.477, .018, .035, .012, darkMat);
+        oval(side * .51, 1.82, 0, .23, .25, .24, figureMat);
+        oval(side * .74, .67, -.03, .21, .18, .3, figureMat);
+      }
 
-      cylinder(
-        0.38,
-        1.7,
-        0,
-        0.08,
-        1.15,
-        figureMat,
-        0,
-        0.5,
-        group,
-        10
-      );
+      // Thick segmented arms and legs replace the old wire-like limbs.
+      cylinder(-.68, 1.43, 0, .2, .83, figureMat, 0, -.25, group, 16);
+      cylinder(.68, 1.43, 0, .2, .83, figureMat, 0, .25, group, 16);
+      oval(-.79, .93, -.05, .22, .24, .23, figureMat);
+      oval(.79, .93, -.05, .22, .24, .23, figureMat);
 
-      cylinder(
-        -0.2,
-        0.58,
-        0,
-        0.1,
-        1.25,
-        figureMat,
-        0,
-        -0.18,
-        group,
-        10
-      );
+      cylinder(-.27, .55, 0, .19, .76, figureMat, 0, -.08, group, 16);
+      cylinder(.27, .55, 0, .19, .76, figureMat, 0, .08, group, 16);
+      oval(-.29, .12, -.13, .28, .14, .38, darkMat);
+      oval(.29, .12, -.13, .28, .14, .38, darkMat);
 
-      cylinder(
-        0.2,
-        0.58,
-        0,
-        0.1,
-        1.25,
-        figureMat,
-        0,
-        0.18,
-        group,
-        10
-      );
+      oval(0, 1.1, -.38, .1, .1, .07, trimMat);
+      oval(-.25, 1.48, -.435, .055, .055, .03, trimMat);
+      oval(.25, 1.48, -.435, .055, .055, .03, trimMat);
 
+      group.userData.tintMaterial = figureMat;
       group.visible = false;
       scene.add(group);
-
       return group;
     }
 
@@ -2114,23 +2098,11 @@
       );
 
       if (leftThreat) {
-        leftFigure.traverse(child => {
-          if (child.material) {
-            child.material.color.setHex(
-              leftThreat.color
-            );
-          }
-        });
+        leftFigure.userData.tintMaterial.color.setHex(leftThreat.color);
       }
 
       if (rightThreat) {
-        rightFigure.traverse(child => {
-          if (child.material) {
-            child.material.color.setHex(
-              rightThreat.color
-            );
-          }
-        });
+        rightFigure.userData.tintMaterial.color.setHex(rightThreat.color);
       }
 
       state.pan +=
