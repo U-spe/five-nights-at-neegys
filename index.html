@@ -32,6 +32,7 @@
           <i></i><i></i><i></i><i></i><i></i><i></i>
         </div>
       </div>
+      <button id="pauseButton" type="button" aria-label="Pause game">PAUSE <span>ESC</span></button>
     </section>
 
     <section id="officeControls" class="hidden">
@@ -96,6 +97,11 @@
             <span>CUSTOM NIGHT</span>
             <small>20 / 20</small>
           </button>
+
+          <button id="settingsMenuButton" class="menu-item" data-menu-index="3" type="button">
+            <span>SETTINGS</span>
+            <small>AUDIO · DISPLAY</small>
+          </button>
         </nav>
       </div>
 
@@ -118,7 +124,51 @@
     <section id="resultScreen" class="screen-card hidden">
       <h2 id="resultTitle">6 AM</h2>
       <p id="resultText">SHIFT COMPLETE</p>
-      <button id="restartButton" type="button">PLAY AGAIN</button>
+      <div class="result-actions">
+        <button id="restartButton" type="button">PLAY AGAIN</button>
+        <button id="resultMenuButton" type="button">MAIN MENU</button>
+      </div>
+    </section>
+
+    <section id="pauseScreen" class="screen-card hidden" aria-label="Paused game">
+      <div class="utility-panel">
+        <p class="utility-kicker">NEEGY NATIONAL BANK · SECURITY SYSTEM</p>
+        <h2>SHIFT PAUSED</h2>
+        <p class="utility-note">The clock is stopped. Your shift will resume exactly where you left it.</p>
+        <div class="utility-actions">
+          <button id="resumeButton" type="button">RESUME SHIFT</button>
+          <button id="pauseRestartButton" type="button">RESTART NIGHT</button>
+          <button id="pauseSettingsButton" type="button">SETTINGS</button>
+          <button id="returnTitleButton" type="button">MAIN MENU</button>
+        </div>
+        <span class="utility-foot">ESC TO RESUME</span>
+      </div>
+    </section>
+
+    <section id="settingsScreen" class="screen-card hidden" aria-label="Game settings">
+      <div class="utility-panel settings-panel">
+        <p class="utility-kicker">NEEGY NATIONAL BANK · SYSTEM CONFIGURATION</p>
+        <h2>SETTINGS</h2>
+
+        <label class="setting-row" for="settingsVolume">
+          <span><strong>MASTER VOLUME</strong><small>Sound effects and camera noise</small></span>
+          <span class="setting-value" id="settingsVolumeValue">65%</span>
+          <input id="settingsVolume" type="range" min="0" max="1" step="0.05" value="0.65">
+        </label>
+
+        <label class="setting-row" for="crtToggle">
+          <span><strong>CRT DISPLAY EFFECTS</strong><small>Scanlines, noise and monitor glow</small></span>
+          <input id="crtToggle" type="checkbox" checked>
+        </label>
+
+        <label class="setting-row" for="reducedMotionToggle">
+          <span><strong>REDUCED MOTION</strong><small>Limit visual shake and flicker</small></span>
+          <input id="reducedMotionToggle" type="checkbox">
+        </label>
+
+        <button id="settingsBackButton" type="button">BACK</button>
+        <span class="utility-foot">SETTINGS SAVE AUTOMATICALLY</span>
+      </div>
     </section>
   </main>
 
