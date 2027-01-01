@@ -1012,7 +1012,8 @@
       });
     }
 
-    function update(delta, elapsed, enemies) {
+    function update(delta, elapsed, enemies, reducedMotion = false) {
+      const motionScale = reducedMotion ? 0.18 : 1;
       syncEnemies(enemies);
 
       for (const door of Object.values(doorMeshes)) {
@@ -1042,8 +1043,8 @@
         const strideRate = 8.5 + figure.id % 3;
 
         const swing = walking
-          ? Math.sin(elapsed * strideRate) * .3
-          : Math.sin(elapsed * 1.4 + figure.id) * .025;
+          ? Math.sin(elapsed * strideRate) * .3 * motionScale
+          : Math.sin(elapsed * 1.4 + figure.id) * .025 * motionScale;
 
         const parts = figure.userData.parts;
 
@@ -1051,8 +1052,8 @@
         parts.rightArm.rotation.z = .12 - swing * .72;
         parts.leftLeg.rotation.z = -.08 - swing * .58;
         parts.rightLeg.rotation.z = .08 + swing * .58;
-        parts.head.rotation.z = Math.sin(elapsed * 1.8 + figure.id) * (walking ? .035 : .055);
-        parts.body.rotation.z = Math.sin(elapsed * 2.1 + figure.id) * (walking ? .018 : .009);
+        parts.head.rotation.z = Math.sin(elapsed * 1.8 + figure.id) * (walking ? .035 : .055) * motionScale;
+        parts.body.rotation.z = Math.sin(elapsed * 2.1 + figure.id) * (walking ? .018 : .009) * motionScale;
 
         if (walking) {
           const directionX =
@@ -1079,15 +1080,15 @@
 
       camera.position.set(
         selected.position[0] +
-          Math.sin(elapsed * 1.7 + selected.code.length) * .012,
+          Math.sin(elapsed * 1.7 + selected.code.length) * .012 * motionScale,
         selected.position[1] +
-          Math.sin(elapsed * 1.13) * .008,
+          Math.sin(elapsed * 1.13) * .008 * motionScale,
         selected.position[2]
       );
 
       camera.lookAt(
         selected.target[0] +
-          Math.sin(elapsed * .73) * .018,
+          Math.sin(elapsed * .73) * .018 * motionScale,
         selected.target[1],
         selected.target[2]
       );
